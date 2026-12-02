@@ -1,0 +1,215 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+--font-heading: var(--font-sans);
+--font-sans: "Geist Variable", sans-serif;
+
+--color-background: var(--background);
+--color-foreground: var(--foreground);
+
+--color-card: var(--card);
+--color-card-foreground: var(--card-foreground);
+
+--color-popover: var(--popover);
+--color-popover-foreground: var(--popover-foreground);
+
+--color-primary: var(--primary);
+--color-primary-foreground: var(--primary-foreground);
+
+--color-secondary: var(--secondary);
+--color-secondary-foreground: var(--secondary-foreground);
+
+--color-muted: var(--muted);
+--color-muted-foreground: var(--muted-foreground);
+
+--color-accent: var(--accent);
+--color-accent-foreground: var(--accent-foreground);
+
+--color-destructive: var(--destructive);
+
+--color-border: var(--border);
+--color-input: var(--input);
+--color-ring: var(--ring);
+
+--color-sidebar: var(--sidebar);
+--color-sidebar-foreground: var(--sidebar-foreground);
+--color-sidebar-primary: var(--sidebar-primary);
+--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+--color-sidebar-accent: var(--sidebar-accent);
+--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+--color-sidebar-border: var(--sidebar-border);
+--color-sidebar-ring: var(--sidebar-ring);
+
+--color-success: var(--success);
+--color-warning: var(--warning);
+--color-danger: var(--danger);
+--color-info: var(--info);
+
+--color-chart-1: var(--chart-1);
+--color-chart-2: var(--chart-2);
+--color-chart-3: var(--chart-3);
+--color-chart-4: var(--chart-4);
+--color-chart-5: var(--chart-5);
+
+--radius-sm: calc(var(--radius) * 0.6);
+--radius-md: calc(var(--radius) * 0.8);
+--radius-lg: var(--radius);
+--radius-xl: calc(var(--radius) * 1.4);
+--radius-2xl: calc(var(--radius) * 1.8);
+--radius-3xl: calc(var(--radius) * 2.2);
+--radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* MeetIQ Light Theme */
+:root {
+color-scheme: light;
+
+--background: #F8FAFC;
+--foreground: #0F172A;
+
+--card: #FFFFFF;
+--card-foreground: #0F172A;
+
+--popover: #FFFFFF;
+--popover-foreground: #0F172A;
+
+--primary: #6366F1;
+--primary-foreground: #FFFFFF;
+
+--secondary: #F1F5F9;
+--secondary-foreground: #0F172A;
+
+--muted: #F1F5F9;
+--muted-foreground: #64748B;
+
+--accent: #EEF2FF;
+--accent-foreground: #4F46E5;
+
+--destructive: #DC2626;
+
+--border: #E2E8F0;
+--input: #E2E8F0;
+--ring: #6366F1;
+
+--sidebar: #111827;
+--sidebar-foreground: #F8FAFC;
+--sidebar-primary: #6366F1;
+--sidebar-primary-foreground: #FFFFFF;
+--sidebar-accent: #1F2937;
+--sidebar-accent-foreground: #FFFFFF;
+--sidebar-border: #374151;
+--sidebar-ring: #818CF8;
+
+--success: #16A34A;
+--warning: #D97706;
+--danger: #DC2626;
+--info: #0284C7;
+
+--chart-1: #6366F1;
+--chart-2: #16A34A;
+--chart-3: #D97706;
+--chart-4: #0284C7;
+--chart-5: #9333EA;
+
+--radius: 0.625rem;
+}
+
+/* MeetIQ Dark Theme */
+.dark {
+color-scheme: dark;
+
+--background: #0B1120;
+--foreground: #F8FAFC;
+
+--card: #111827;
+--card-foreground: #F8FAFC;
+
+--popover: #111827;
+--popover-foreground: #F8FAFC;
+
+--primary: #818CF8;
+--primary-foreground: #0B1120;
+
+--secondary: #1F2937;
+--secondary-foreground: #F8FAFC;
+
+--muted: #1F2937;
+--muted-foreground: #94A3B8;
+
+--accent: #1E1B4B;
+--accent-foreground: #C7D2FE;
+
+--destructive: #F87171;
+
+--border: #334155;
+--input: #334155;
+--ring: #818CF8;
+
+--sidebar: #080D18;
+--sidebar-foreground: #F8FAFC;
+--sidebar-primary: #818CF8;
+--sidebar-primary-foreground: #0B1120;
+--sidebar-accent: #1F2937;
+--sidebar-accent-foreground: #F8FAFC;
+--sidebar-border: #334155;
+--sidebar-ring: #818CF8;
+
+--success: #4ADE80;
+--warning: #FBBF24;
+--danger: #F87171;
+--info: #38BDF8;
+
+--chart-1: #818CF8;
+--chart-2: #4ADE80;
+--chart-3: #FBBF24;
+--chart-4: #38BDF8;
+--chart-5: #C084FC;
+}
+
+/* Global application foundations */
+@layer base {
+
+* {
+  @apply border-border outline-ring/50;
+  }
+
+html {
+@apply font-sans;
+min-height: 100%;
+}
+
+body {
+@apply bg-background text-foreground;
+min-height: 100vh;
+margin: 0;
+font-family: "Geist Variable", sans-serif;
+-webkit-font-smoothing: antialiased;
+-moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+textarea,
+select {
+font: inherit;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+outline: 2px solid var(--ring);
+outline-offset: 2px;
+}
+
+::selection {
+background: var(--primary);
+color: #FFFFFF;
+}
+}

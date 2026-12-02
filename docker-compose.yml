@@ -1,0 +1,57 @@
+services:
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: "http://localhost:8001"
+    container_name: meetiq-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - meetiq-network
+
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    container_name: meetiq-backend
+    ports:
+      - "8001:8000"
+    env_file:
+      - ./Backend/.env
+    environment:
+      PORT: "8000"
+      REDIS_URL: "redis://meetiq-redis:6379"
+      AI_SERVICE_URL: "http://host.docker.internal:9000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - redis
+    restart: unless-stopped
+    networks:
+      - meetiq-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: meetiq-redis
+    ports:
+      - "6380:6379"
+    volumes:
+      - meetiq-redis-data:/data
+    restart: unless-stopped
+    networks:
+      - meetiq-network
+
+networks:
+  meetiq-network:
+    external: true
+    name: meetiq-network
+
+volumes: 
+  meetiq-redis-data:
+    external: true
+    name: 806f04c940d44bc97bd08e88f50ddc79095c9a93789506c6168a7dde510a879d
