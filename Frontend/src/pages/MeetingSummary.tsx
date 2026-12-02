@@ -8,7 +8,6 @@ import {
 import {
     ArrowLeft,
     Sparkles,
-    CalendarDays,
     ListChecks,
     Lightbulb,
     CheckCircle2,
@@ -27,7 +26,6 @@ export default function MeetingSummary() {
         data,
         isLoading,
         isError,
-        error,
         refetch,
     } = useGetMeetingSummaryQuery(meetingId ?? "", {
         skip: !meetingId,

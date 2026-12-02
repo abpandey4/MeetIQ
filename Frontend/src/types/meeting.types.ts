@@ -20,7 +20,7 @@ export interface Meeting{
 }
 
 export interface ApiResponse<T>{
-    statusCode: Number;
+    statusCode: number;
     data: T;
     message: string;
     success: boolean;

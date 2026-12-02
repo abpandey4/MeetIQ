@@ -379,7 +379,7 @@ export default function Profile(){
                         </p>
 
                         <p className="mt-2 break-all font-mono text-sm text-card-foreground">
-                            {user.id}
+                            {user._id}
                         </p>
                     </div>
 

@@ -4,7 +4,7 @@ import ThemeToggle from "../ui/ThemeToggle";
 
 interface NavbarProps{
     onMenuClick? : () => void;
-    title?: String
+    title?: string
 }
 
 export default function Navbar({

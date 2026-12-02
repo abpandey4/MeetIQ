@@ -1,86 +1,33 @@
-import { useEffect, useState, type FormEvent } from "react";
-import  { useNavigate , useParams } from "react-router";
-import { useGetMeetingsByIdQuery, useUpdateMeetingMutation } from "@/app/api/baseApi";
+import { useState, type FormEvent, type ChangeEvent } from "react";
+import { useNavigate, useParams } from "react-router";
+import {
+    useGetMeetingsByIdQuery,
+    useUpdateMeetingMutation
+} from "@/app/api/baseApi";
 
-export default function EditMeeting(){
-    const { meetingId } = useParams<{ meetingId: string}>();
+interface MeetingFormProps {
+    meeting: {
+        _id: string;
+        title: string;
+        description?: string;
+        scheduledAt: string;
+        meetingLink?: string;
+    };
+}
 
+export default function EditMeeting() {
+    const { meetingId } = useParams<{ meetingId: string }>();
     const navigate = useNavigate();
 
     const {
         data,
         isLoading,
         isError
-    } = useGetMeetingsByIdQuery(meetingId ?? "",{
+    } = useGetMeetingsByIdQuery(meetingId ?? "", {
         skip: !meetingId
     });
 
-    const [updateMeeting, {isLoading: isUpdating}] = useUpdateMeetingMutation();
-
     const meeting = data?.data;
-
-    const [formData, setFormData] = useState({
-        title: "",
-        description: "",
-        scheduledAt: "",
-        meetingLink: "",
-    });
-
-    const [errorMessage, setErrorMessage] = useState("");
-
-    useEffect(()=>{
-        if(meeting){
-            const date = new Date(meeting.scheduledAt);
-
-            const localDateTime = new Date(date.getTime() - date.getTimezoneOffset() * 60000) 
-                .toISOString()
-                .slice(0,16);
-            
-            setFormData({
-                title: meeting.title,
-                description: meeting.description ?? "",
-                scheduledAt: localDateTime,
-                meetingLink: meeting.meetingLink ?? ""
-            });
-        }
-    },[meeting]);
-
-    const handleChange = (
-        event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-    ) => {
-        const { name, value } = event.target;
-
-        setFormData((prev) => ({
-            ...prev,
-            [name]: value,
-        }));
-    };
-
-    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        setErrorMessage("");
-
-        if (!meetingId) {
-            setErrorMessage("Meeting ID is missing.");
-            return;
-        }
-
-        try {
-            await updateMeeting({
-                meetingId,
-                title: formData.title.trim(),
-                description: formData.description.trim(),
-                scheduledAt: new Date(formData.scheduledAt).toISOString(),
-                meetingLink: formData.meetingLink.trim(),
-            }).unwrap();
-
-            navigate("/meetings");
-        } catch {
-            setErrorMessage(
-                "Failed to update meeting. Please check your details and try again."
-            );
-        }
-    };
 
     if (isLoading) {
         return (
@@ -110,8 +57,76 @@ export default function EditMeeting(){
     }
 
     return (
+        <EditMeetingForm
+            key={meeting._id}
+            meeting={meeting}
+        />
+    );
+}
+
+function EditMeetingForm({ meeting }: MeetingFormProps) {
+    const navigate = useNavigate();
+
+    const [updateMeeting, { isLoading: isUpdating }] =
+        useUpdateMeetingMutation();
+
+    const [formData, setFormData] = useState(() => {
+        const date = new Date(meeting.scheduledAt);
+
+        const localDateTime = new Date(
+            date.getTime() - date.getTimezoneOffset() * 60000
+        )
+            .toISOString()
+            .slice(0, 16);
+
+        return {
+            title: meeting.title,
+            description: meeting.description ?? "",
+            scheduledAt: localDateTime,
+            meetingLink: meeting.meetingLink ?? ""
+        };
+    });
+
+    const [errorMessage, setErrorMessage] = useState("");
+
+    const handleChange = (
+        event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    ) => {
+        const { name, value } = event.target;
+
+        setFormData((prev) => ({
+            ...prev,
+            [name]: value
+        }));
+    };
+
+    const handleSubmit = async (
+        event: FormEvent<HTMLFormElement>
+    ) => {
+        event.preventDefault();
+        setErrorMessage("");
+
+        try {
+            await updateMeeting({
+                meetingId: meeting._id,
+                title: formData.title.trim(),
+                description: formData.description.trim(),
+                scheduledAt: new Date(
+                    formData.scheduledAt
+                ).toISOString(),
+                meetingLink: formData.meetingLink.trim()
+            }).unwrap();
+
+            navigate("/meetings");
+        } catch {
+            setErrorMessage(
+                "Failed to update meeting. Please check your details and try again."
+            );
+        }
+    };
+
+    return (
         <div className="mx-auto max-w-2xl space-y-6">
-            {/* Page Header */}
             <div>
                 <h1 className="text-2xl font-semibold tracking-tight">
                     Edit Meeting
@@ -122,12 +137,10 @@ export default function EditMeeting(){
                 </p>
             </div>
 
-            {/* Edit Form */}
             <form
                 onSubmit={handleSubmit}
                 className="space-y-5 rounded-xl border border-border bg-card p-6 shadow-sm"
             >
-                {/* Meeting Title */}
                 <div className="space-y-2">
                     <label htmlFor="title" className="text-sm font-medium">
                         Meeting Title *
@@ -144,7 +157,6 @@ export default function EditMeeting(){
                     />
                 </div>
 
-                {/* Description */}
                 <div className="space-y-2">
                     <label
                         htmlFor="description"
@@ -163,7 +175,6 @@ export default function EditMeeting(){
                     />
                 </div>
 
-                {/* Date and Time */}
                 <div className="space-y-2">
                     <label
                         htmlFor="scheduledAt"
@@ -183,7 +194,6 @@ export default function EditMeeting(){
                     />
                 </div>
 
-                {/* Meeting Link */}
                 <div className="space-y-2">
                     <label
                         htmlFor="meetingLink"
@@ -202,14 +212,12 @@ export default function EditMeeting(){
                     />
                 </div>
 
-                {/* Error Message */}
                 {errorMessage && (
                     <p className="text-sm text-destructive">
                         {errorMessage}
                     </p>
                 )}
 
-                {/* Actions */}
                 <div className="flex justify-end gap-3 border-t border-border pt-5">
                     <button
                         type="button"

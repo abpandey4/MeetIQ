@@ -7,7 +7,6 @@ import {
 import type { SemanticSearchResult } from "@/types/search.types";
 import type { AskAIResponse } from "@/types/askAI.types";
 import { useState } from "react";
-import { trim } from "zod";
 
 export default function Search() {
 
@@ -16,7 +15,7 @@ export default function Search() {
     const [searchQuery, setSearchQuery] = useState("");
     const [searchResult, setSearchResult] = useState<SemanticSearchResult[]>([])
     const [hasSearched, setHasSearched ] = useState(false);
-    const [searchError, setSearchError] = useState<string | null>(null);
+    const [, setSearchError] = useState<string | null>(null);
     const [resultLimit, setResultLimit] = useState(5);
     const [minRelevance, setMinRelevance] = useState(0);
     const [askAIQuestion, setAskAIQuestion] = useState("");

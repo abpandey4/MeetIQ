@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import AgoraRTC from "agora-rtc-sdk-ng";
 import {Users, MessageSquare, Copy, Check, Video} from "lucide-react";
@@ -7,7 +7,6 @@ import {
     useLeaveMeetingMutation,
     useGetMeetingsByIdQuery,
     useJoinMeetingMutation,
-    useTrascribeMeetingMutation,
     useUploadMeetingRecordingMutation,
     useGetMeetingRecordingsQuery
  } from "@/app/api/baseApi";
@@ -31,7 +30,6 @@ import type{
     IMicrophoneAudioTrack,
     ILocalVideoTrack
 } from "agora-rtc-sdk-ng";
-import { size } from "zod";
 
 const getAgoraUidFromUserId = (userId: string): number => {
     const lastEightCharacters = userId.replace(/-/g, "").slice(-8);
@@ -41,28 +39,20 @@ const getAgoraUidFromUserId = (userId: string): number => {
     ) || 1;
 };
 
-const uploadAudioChunk = async(audioBlob: Blob) => {
-
-};
 
 export default function MeetingRoom() {
     const { meetingId } = useParams();
 
     const {
         data: recordingsResponse,
-        isLoading: isLoadingRecordings,
-        refetch: refetchRecordings,
+        isLoading: isLoadingRecordings
     } = useGetMeetingRecordingsQuery(meetingId ?? "", {
         skip: !meetingId,
     });
 
     const recordings = recordingsResponse?.data ?? [];
     
-    const {
-        data: meetingResponse,
-        isLoading: isMeetingLoading,
-        isError: isMeetingError,
-    } = useGetMeetingsByIdQuery(meetingId ?? "",{
+    const {data: meetingResponse} = useGetMeetingsByIdQuery(meetingId ?? "",{
         skip: !meetingId,
     });
 
@@ -81,8 +71,6 @@ export default function MeetingRoom() {
     const clientRef = useRef<IAgoraRTCClient | null>(null);
 
     const isJoiningRef = useRef(false);
-
-    const isLeavingRef = useRef(false);
 
     const[localAudioTrack, setLocalAudioTrack] = useState<IMicrophoneAudioTrack | null>(null);
 
@@ -110,8 +98,6 @@ export default function MeetingRoom() {
     const[isCameraOn, setIsCameraOn] = useState(true);
 
     const[isScreenSharing, setIsScreenSharing] = useState(false);
-    
-    const[isRecording, setIsRecording] = useState(false);
 
     const[activePanel, setActivePanel] = useState<"participants" | "chat" | "transcript" | "recordings">("participants");
 
@@ -430,7 +416,7 @@ export default function MeetingRoom() {
 
     };
 
-    const stopMeetingRecording = () => {
+    const stopMeetingRecording = useCallback(() => {
         const recorder = videoRecorderRef.current;
 
         if (!recorder || recorder.state !== "recording") {
@@ -508,10 +494,14 @@ export default function MeetingRoom() {
 
             console.log("Meeting recording stopped. Preparing upload...");
         });
-    };
+    },[meeting, uploadMeetingRecording]);
 
-    stopMeetingRecordingRef.current = stopMeetingRecording;
+    
+    useEffect(() => {
+        stopMeetingRecordingRef.current = stopMeetingRecording;
+    }, [stopMeetingRecording]);
 
+    
     useEffect(() =>{
         return () =>{
             const recorder = videoRecorderRef.current;
@@ -649,8 +639,6 @@ export default function MeetingRoom() {
 
         isRecordingActiveRef.current = true;
 
-        setIsRecording(true);
-
         const recordNextChunk = () => {
             if (!isRecordingActiveRef.current) return;
 
@@ -716,8 +704,6 @@ export default function MeetingRoom() {
     const stopAudioRecording = () => {
         isRecordingActiveRef.current = false;
 
-        setIsRecording(false);
-
         if (recordingTimerRef.current) {
             clearTimeout(recordingTimerRef.current);
             recordingTimerRef.current = null;
@@ -732,6 +718,65 @@ export default function MeetingRoom() {
         mediaRecorderRef.current = null;
 
         console.log("Meeting audio recording stopped");
+    };
+
+    const handledUserJoined = (user: IAgoraRTCRemoteUser) => {
+        setRemoteUsers((previousUsers) => {
+            const alreadyExists = previousUsers.some(
+                (item) => item.uid === user.uid
+            );
+
+            if(alreadyExists) return previousUsers;
+
+            return[...previousUsers, user]
+        });
+    };
+
+    const handleUserLeft = (user: IAgoraRTCRemoteUser) =>{
+        setRemoteUsers((previousUsers)=> previousUsers.filter(
+            (item) => item.uid !== user.uid
+        ));
+    };
+
+    const handleUserPublished = async(
+        user: IAgoraRTCRemoteUser,
+        mediaType: "audio" | "video"
+    ) => {
+
+        console.log("Agora user-published event received:", user.uid, mediaType);
+        const client = clientRef.current;
+
+        if(!client) return;
+
+        await client.subscribe(user, mediaType);
+        console.log("Subscribed to remote user:", user.uid, mediaType);
+
+        if(mediaType === "audio"){
+            const remoteTrack = user.audioTrack;
+            console.log("Remote audio track:", remoteTrack);
+
+            if(remoteTrack){
+                const remoteStream = new MediaStream([
+                    remoteTrack.getMediaStreamTrack()
+                ]);
+
+                addAudioSource(remoteStream);
+
+                console.log("Remote audio added to recording:", user.uid);
+            }
+
+        }
+
+        setRemoteUsers((previousUsers) => {
+            const userExists = previousUsers.some(
+                (item) => item.uid === user.uid
+            );
+
+            if(userExists){
+                return[...previousUsers];
+            }
+            return[...previousUsers, user]
+        });
     };
 
     const joinAgoraChannel = async () => {
@@ -854,6 +899,12 @@ export default function MeetingRoom() {
         }
     };
 
+    const joinAgoraChannelRef = useRef(joinAgoraChannel);
+
+    useEffect(() => {
+        joinAgoraChannelRef.current = joinAgoraChannel;
+    });
+
     const handleToggleMic = async() =>{
         if(!localAudioTrack)return;
 
@@ -884,16 +935,6 @@ export default function MeetingRoom() {
         await localVideoTrack.setEnabled(nextState);
 
         setIsCameraOn(nextState);
-    };
-
-    const handleToggleRecording = () =>{
-        if(!isHost) return;
-
-        if(isRecordingActiveRef.current){
-            stopAudioRecording();
-        }else{
-            startAudioRecording();
-        }
     };
 
     const handleToggleScreenShare = async () => {
@@ -968,6 +1009,9 @@ export default function MeetingRoom() {
             console.error("Backend leave request failed:", error);
 
         } finally {
+
+            stopAudioRecording();
+
             const client = clientRef.current;
 
             if (client) {
@@ -1031,65 +1075,6 @@ export default function MeetingRoom() {
         }
     };
 
-    const handledUserJoined = (user: IAgoraRTCRemoteUser) => {
-        setRemoteUsers((previousUsers) => {
-            const alreadyExists = previousUsers.some(
-                (item) => item.uid === user.uid
-            );
-
-            if(alreadyExists) return previousUsers;
-
-            return[...previousUsers, user]
-        });
-    };
-
-    const handleUserLeft = (user: IAgoraRTCRemoteUser) =>{
-        setRemoteUsers((previousUsers)=> previousUsers.filter(
-            (item) => item.uid !== user.uid
-        ));
-    };
-
-    const handleUserPublished = async(
-        user: IAgoraRTCRemoteUser,
-        mediaType: "audio" | "video"
-    ) => {
-
-        console.log("Agora user-published event received:", user.uid, mediaType);
-        const client = clientRef.current;
-
-        if(!client) return;
-
-        await client.subscribe(user, mediaType);
-        console.log("Subscribed to remote user:", user.uid, mediaType);
-
-        if(mediaType === "audio"){
-            const remoteTrack = user.audioTrack;
-            console.log("Remote audio track:", remoteTrack);
-
-            if(remoteTrack){
-                const remoteStream = new MediaStream([
-                    remoteTrack.getMediaStreamTrack()
-                ]);
-
-                addAudioSource(remoteStream);
-
-                console.log("Remote audio added to recording:", user.uid);
-            }
-
-        }
-
-        setRemoteUsers((previousUsers) => {
-            const userExists = previousUsers.some(
-                (item) => item.uid === user.uid
-            );
-
-            if(userExists){
-                return[...previousUsers];
-            }
-            return[...previousUsers, user]
-        });
-    };
-
     const handleSendMessage = (message: string) => {
         const socket = socketRef.current;
 
@@ -1117,7 +1102,7 @@ export default function MeetingRoom() {
         segments: TranscriptSocketSegment[];
     };
 
-    const mergeTranscriptSegments = (
+    const mergeTranscriptSegments = useCallback((
         incomingSegments: TranscriptSocketSegment[]
     ) => {
         setTranscriptSegments((previousSegments) => {
@@ -1138,7 +1123,7 @@ export default function MeetingRoom() {
                 (a, b) => a.timestamp - b.timestamp
             );
         });
-    };
+    },[]);
 
     useEffect(() => {
         if (
@@ -1319,7 +1304,7 @@ export default function MeetingRoom() {
             console.log("Socket.IO disconnected");
         };
 
-    }, [isInitialized, isAuthenticated, accessToken, meetingId, isHost, isMeetingAuthorized ]);
+    }, [isInitialized, isAuthenticated, accessToken, meetingId, isHost, isMeetingAuthorized, user?.id, mergeTranscriptSegments ]);
 
     const handleCopyMeetingLink = async () => {
         try {
@@ -1397,12 +1382,17 @@ export default function MeetingRoom() {
         }
     };
 
-    useEffect(()=>{
+    useEffect(() => {
+        if (!isHost && !isMeetingAuthorized) return;
 
-        if(!isHost && !isMeetingAuthorized) return;
+        const timeoutId = window.setTimeout(() => {
+            void joinAgoraChannelRef.current();
+        }, 0);
 
-        joinAgoraChannel();
-    },[isHost, isMeetingAuthorized]);
+        return () => {
+            window.clearTimeout(timeoutId);
+        };
+    }, [isHost, isMeetingAuthorized]);
 
     if(!isHost && !isMeetingAuthorized){
         return(
