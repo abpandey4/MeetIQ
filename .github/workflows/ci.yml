@@ -1,0 +1,98 @@
+name: MeetIQ CI
+
+# Trigger the workflow when code is pushed to main
+# or when a Pull Request targets main.
+
+on:
+    push:
+        branches:
+            - main
+
+    pull_request:
+        branches:
+            - main
+
+# Define the jobs that GitHub Actions will execute.
+
+jobs:
+
+    ## Frontend CI ##
+
+    frontend:
+        name: Frontend Checks
+        runs-on: ubuntu-latest
+
+    # All run commands in this job execute inside Frontend.
+
+        defaults:
+            run:
+                working-directory: Frontend
+            
+        steps:
+
+             # Step 1: Download the repository code.
+
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            # Step 2: Install Node.js 24.
+            
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                node-version: 24
+                cache: npm
+                cache-dependency-path: Frontend/package-lock.json
+
+            # Step 3: Install exact dependencies from package-lock.json.
+
+            - name: Install dependencies
+              run: npm ci
+
+            # Step 4: Check frontend code quality.
+            
+            - name: Run ESLint
+              run: npm run lint
+
+            # Step 5: Compile TypeScript and build the frontend.
+
+            - name: Build frontend
+              run: npm run build
+
+    ## Backend CI ##
+
+    backend:
+        name: Backend Checks
+        runs-on: ubuntu-latest
+
+    # All run commands in this job execute inside Backend.
+
+        defaults:
+            run:
+                working-directory: Backend
+
+        steps:
+
+            # Step 1: Download the repository code.
+
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            # Step 2: Install Node.js 24.
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                node-version: 24
+                cache: npm
+                cache-dependency-path: Backend/package-lock.json
+
+            # Step 3: Install exact dependencies from package-lock.json.
+
+            - name: Install dependencies
+              run: npm ci
+
+            # Step 4: Compile backend TypeScript.
+
+            - name: Build backend
+              run: npm run build
