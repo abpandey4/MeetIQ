@@ -92,6 +92,11 @@ jobs:
             - name: Install dependencies
               run: npm ci
 
+            # Run automated test
+
+            - name: Run backend tests
+              run: npm test
+
             # Step 4: Compile backend TypeScript.
 
             - name: Build backend
