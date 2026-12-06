@@ -16,3 +16,6 @@ Thumbs.bd
 
 tmp/
 temp/
+!public/temp/
+public/temp/*
+!public/temp/.gitkeep

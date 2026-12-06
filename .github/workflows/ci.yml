@@ -102,6 +102,8 @@ jobs:
             - name: Build backend
               run: npm run build
 
+    ## Docker CI ##
+
     docker:
       name: Docker Build Validation
       runs-on: ubuntu-latest
