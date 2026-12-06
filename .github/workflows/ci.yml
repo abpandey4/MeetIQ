@@ -101,3 +101,34 @@ jobs:
 
             - name: Build backend
               run: npm run build
+
+    docker:
+      name: Docker Build Validation
+      runs-on: ubuntu-latest
+    
+      steps:
+        - name: Checkout repository
+          uses: actions/checkout@v4
+
+        - name: Setup Docker Buildx
+          uses: docker/setup-buildx-action@v3
+
+        - name: Build frontend Docker image
+          uses: docker/build-push-action@v6
+          with:
+            context: ./Frontend
+            file: ./Frontend/Dockerfile
+            push: false
+            tags: meetiq-frontend:ci
+            build-args: |
+              VITE_API_BASE_URL=http://localhost:8001
+
+        - name: Build backend Docker image
+          uses: docker/build-push-action@v6
+          with:
+            context: ./Backend
+            file: ./Backend/Dockerfile
+            push: false
+            tags: meetiq-backend:ci
+
+
