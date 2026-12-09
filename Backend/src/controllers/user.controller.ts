@@ -227,7 +227,7 @@ const loginUser = asyncHandler(async(req: Request, res: Response): Promise<void>
       .cookie("refreshToken", refreshToken, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
-        sameSite: "lax"
+        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax"
       })
       .json(new apiResponse(200, responseData, "Login Successfully"));
 });
@@ -354,7 +354,7 @@ const refreshAccessToken = asyncHandler(async (req: Request, res: Response): Pro
       .cookie("refreshToken", refreshToken,{
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
-        sameSite: "lax"
+        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax"
       })
       .json(new apiResponse(200,{accessToken},"Access token refreshed successfully"));
 
@@ -432,7 +432,7 @@ const logoutUser = asyncHandler(async(req: Request, res: Response):Promise<void>
      .clearCookie("refreshToken", {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
-        sameSite: "lax"
+        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax"
      })
      .json(new apiResponse(200, null, "Logout Successfully"))
 

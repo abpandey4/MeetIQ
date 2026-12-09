@@ -14,15 +14,18 @@ import ragRouter from "./routes/rag.route.js";
 
 const app = express();
 
+const allowedOrigins = [
+    "http://localhost",
+    "http://localhost:80",
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5500",
+    "http://localhost:5500",
+    process.env.FRONTEND_URL
+].filter((origin): origin is string => Boolean(origin));
+
 app.use(cors({
-    origin: [
-        "http://localhost",
-        "http://localhost:80",
-        "http://localhost:3000",
-        "http://localhost:5173",
-        "http://127.0.0.1:5500",
-        "http://localhost:5500"
-    ],  
+    origin: allowedOrigins,
     credentials: true
 }));
 

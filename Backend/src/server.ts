@@ -16,13 +16,15 @@ const httpServer = createServer(app);     // using exisiting app created http se
 
 
 // attaching socket.io to http server
-const io = new Server(httpServer,{
+
+const io = new Server(httpServer, {
     cors: {
-        origin:[
+        origin: [
             "http://localhost:3000",
             "http://127.0.0.1:5500",
-            "http://localhost:5500"
-        ],
+            "http://localhost:5500",
+            process.env.FRONTEND_URL
+        ].filter((origin): origin is string => Boolean(origin)),
         credentials: true
     }
 });
